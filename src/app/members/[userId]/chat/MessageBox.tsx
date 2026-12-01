@@ -2,7 +2,7 @@
 'use client';
 
 import { MessageDto } from "@/lib/types";
-import { transformImageUrl } from "@/lib/util";
+import { formatShortDateTime, timeAgo, transformImageUrl } from "@/lib/util";
 import { Avatar } from "@heroui/react";
 import clsx from "clsx";
 import { useEffect, useRef } from "react";
@@ -55,7 +55,7 @@ export default function MessageBox({ message, currentUserId }: Props) {
 
                         {message.dateRead && message.recipientId !== currentUserId ? (
                             <span className="text-xs text-black italic">
-                                (Read {message.dateRead})
+                                (Read {timeAgo(message.dateRead)})
                             </span>
                         ) : <div />}
 
@@ -65,7 +65,7 @@ export default function MessageBox({ message, currentUserId }: Props) {
                             </span>
 
                             <span className="text-sm text-gray-500 ml-2">
-                                {message.created}
+                                {formatShortDateTime(new Date(message.created))}
                             </span>
                         </div>
                     </div>

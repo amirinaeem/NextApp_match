@@ -9,6 +9,7 @@ import Link from "next/link";
 import MemberNav from "./MemberNav";
 import SectionTitle from "./SectionTitle";
 import { getCurrentUser } from "@/lib/auth";
+import PresenceDot from "@/components/PresenceDot";
 
 
 export const sections = [
@@ -55,6 +56,8 @@ export default async function Layout({
                             <div className="text-2xl">
                                 {member.name}, {calculateAge(member.dateOfBirth)}
                             </div>
+
+                            <PresenceDot member={member} />
 
                             <div className="text-sm text-foreground/50">
                                 {member.city}, {member.country}

@@ -3,8 +3,7 @@
 import { CldImage } from "next-cloudinary"
 import { Photo } from "../../generated/prisma/client"
 import Image from 'next/image';
-import { useOverlayState } from "@heroui/react";
-import AppModal from "./AppModal";
+
 
 
 

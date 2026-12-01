@@ -3,19 +3,22 @@
 
 import { MessageDto } from "@/lib/types";
 import { useRouter } from "next/navigation";
-import { Avatar, Button, Table, toast, } from "@heroui/react";
-import { transformImageUrl } from "@/lib/util";
+import { Button, Table, toast, } from "@heroui/react";
 import { AiFillDelete } from "react-icons/ai";
 import { deleteMessage } from "@/server/actions/messages";
-import { useTransition } from "react";
+import { useEffect, useRef, useTransition } from "react";
+import PresenceAvatar from "@/components/PresenceAvatar";
+import { useMessageStore } from "@/lib/hooks/useMessageStore";
+import { useShallow } from "zustand/shallow";
+import { formatShortDateTime } from "@/lib/util";
 
 
 type Props = {
-    messages: MessageDto[];
+    initialMessages: MessageDto[];
     container: string;
 };
 
-function MessageTable({ messages, container }: Props) {
+function MessageTable({ initialMessages, container }: Props) {
     const router = useRouter();
 
     const [isDeleting, startTransition] = useTransition();
@@ -24,11 +27,37 @@ function MessageTable({ messages, container }: Props) {
 
     const isOutBox = container === 'outbox';
     const partyLabel = isOutBox ? 'Recipient' : 'Sender';
+    const initMessages = useRef(initialMessages);
 
-    const handleDelete = (messageId: string) => {
+    const { set, remove, messages, updateUnreadCount } = useMessageStore(useShallow(state => ({
+        set: state.set,
+        remove: state.remove,
+        messages: state.messages,
+        updateUnreadCount: state.updateUnreadCount
+    })))
+
+    useEffect(() => {
+        set(initMessages.current);
+        return () => set([])
+    }, [set, container])
+
+
+    const handleDelete = (message: MessageDto) => {
         startTransition(async () => {
-            const result = await deleteMessage(messageId, isOutBox);
-            if (result.status === 'error') toast.danger(result.error as string)
+            const result = await deleteMessage(message.id, isOutBox);
+
+            if (result.status === 'error') {
+                toast.danger(result.error as string);
+                return;
+            }
+
+            remove(message.id);
+            toast.success('Message deleted successfully');
+
+            if (!message.dateRead && !isOutBox) {
+                updateUnreadCount(-1)
+            }
+
         });
     };
 
@@ -83,12 +112,7 @@ function MessageTable({ messages, container }: Props) {
                                             flex items-center gap-3 py-1
                                             ${isUnread ? 'border-l-4 border-blue-500 pl-2' : ''}
                                         `}>
-                                            <Avatar>
-                                                <Avatar.Image
-                                                    alt={name}
-                                                    src={transformImageUrl(image) || '/images/user.png'}
-                                                />
-                                            </Avatar>
+                                            <PresenceAvatar src={image} userId={partyId} />
 
                                             <div className="flex flex-col gap-1">
                                                 <span className={`
@@ -128,13 +152,13 @@ function MessageTable({ messages, container }: Props) {
                                                 : 'text-default-500'
                                             }
                                         `}>
-                                            {message.created}
+                                            {formatShortDateTime(new Date(message.created))}
                                         </span>
                                     </Table.Cell>
 
                                     <Table.Cell>
                                         <div onPointerDown={e => e.stopPropagation()}>
-                                            <Button onClick={() => handleDelete(message.id)}
+                                            <Button onClick={() => handleDelete(message)}
                                                 isIconOnly
                                                 variant="danger-soft"
                                                 aria-label="Delete message"

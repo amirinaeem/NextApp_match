@@ -5,11 +5,11 @@
 import { requireAuthUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { chatSchema, ChatSchema } from "@/lib/schemas/chatSchema";
-import { ActionResult } from "@/lib/types";
+import { ActionResult, MessageDto } from "@/lib/types";
 import { revalidatePath } from "next/cache";
-import { Message } from "../../../generated/prisma/client";
 import { mapMessageToMessageDto } from "@/lib/mappings";
-import { handlePrismaError } from "@/lib/util";
+import { createChatId, handlePrismaError } from "@/lib/util";
+import { pusherServer } from "@/lib/pusher";
 
 
 
@@ -17,7 +17,7 @@ import { handlePrismaError } from "@/lib/util";
 export async function createMessage(
     recipientUserId: string,
     data: ChatSchema
-): Promise<ActionResult<Message>> {
+): Promise<ActionResult<MessageDto>> {
     try {
 
         const user = await requireAuthUser();
@@ -33,13 +33,21 @@ export async function createMessage(
                 text,
                 recipientId: recipientUserId,
                 senderId: user.id
-            }
+            },
+            select: messageSelect
         });
 
+        const messageDto = mapMessageToMessageDto(message)
+
+        await pusherServer.trigger(
+            createChatId(user.id, recipientUserId), 'message:new', messageDto
+        )
+
+        await pusherServer.trigger(`private-${recipientUserId}`, 'message:new', messageDto);
 
         revalidatePath(`/messages/${recipientUserId}/chat`);
 
-        return { status: 'success', data: message }
+        return { status: 'success', data: messageDto }
 
     } catch (error) {
 
@@ -77,26 +85,49 @@ export async function getMessageThread(recipientId: string) {
         });
 
 
+        let readCount = 0;
+
+
         if (messages.length > 0) {
+
+            const readMessageIds = messages.filter(m => m.dateRead === null && m.recipient?.userId === user.id && m.sender?.userId === recipientId).map(m => m.id);
+
+
             await prisma.message.updateMany({
                 where: {
-                    senderId: recipientId,
-                    recipientId: user.id,
-                    dateRead: null
+                    id: { in: readMessageIds }
                 },
 
                 data: { dateRead: new Date() }
-            })
+            });
+
+            await pusherServer.trigger(createChatId(recipientId, user.id), 'messages:read', readMessageIds);
+
+            readCount = readMessageIds.length
         }
 
 
-        return messages.map(message => mapMessageToMessageDto(message))
+        return { messages: messages.map(message => mapMessageToMessageDto(message)), readCount }
 
 
     } catch (error) {
 
         throw error
     }
+}
+
+
+
+export async function markMessagesAsRead(messageIds: string[], senderId: string) {
+
+    const user = await requireAuthUser();
+
+    await prisma.message.updateMany({
+        where: { id: { in: messageIds } },
+        data: { dateRead: new Date() }
+    });
+
+    await pusherServer.trigger(createChatId(senderId, user.id), 'messages:read', messageIds)
 }
 
 
@@ -200,4 +231,24 @@ const messageSelect = {
         }
     }
 
+}
+
+export async function getUnreadMessageCount() {
+
+    try {
+
+        const user = await requireAuthUser();
+
+        return prisma.message.count({
+            where: {
+                recipientId: user.id,
+                dateRead: null,
+                recipientDeleted: false
+            }
+        })
+
+    } catch (error) {
+        console.log(error);
+        throw error
+    }
 }

@@ -5,11 +5,15 @@ import { createMessage } from "@/server/actions/messages";
 import { Button, InputGroup, InputGroupSuffix, toast } from "@heroui/react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useParams } from "next/navigation";
+import { ChangeEvent } from "react";
 import { useForm } from "react-hook-form";
 import { HiPaperAirplane } from "react-icons/hi2";
 
+type Props = {
+    triggerTyping: () => void
+}
 
-export default function ChatForm() {
+export default function ChatForm({ triggerTyping }: Props) {
 
     const params = useParams<{ userId: string }>();
 
@@ -25,14 +29,23 @@ export default function ChatForm() {
         }
     }
 
+
+    const { onChange, ...registerProps } = register('text');
+
+    const handleChange = async (e: ChangeEvent<HTMLInputElement>) => {
+        await onChange(e);
+        triggerTyping()
+    }
+
     return (
         <form onSubmit={handleSubmit(onSubmit)} className="w-full items-center gap-2 flex flex-col">
-            <InputGroup className='w-full py-2'>
+            <InputGroup variant="secondary" className='w-full py-2 focus-within:ring-0'>
                 <InputGroup.Input
                     aria-label="chat input"
                     placeholder="Enter Your Message"
                     className='w-full'
-                    {...register('text')}
+                    {...registerProps}
+                    onChange={handleChange}
                 />
 
                 <InputGroupSuffix>

@@ -1,6 +1,6 @@
 'use client';
 
-import { Spinner, Tab, Tabs } from "@heroui/react";
+import { Spinner, Tabs } from "@heroui/react";
 import { Member } from "../../../generated/prisma/client";
 import MemberCard from "../members/MemberCard";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
