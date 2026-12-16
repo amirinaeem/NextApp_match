@@ -1,10 +1,32 @@
 'use client';
 
+import { PaginationComponent } from "@/components/PaginationComponent";
+import { useFilterParams } from "@/lib/hooks/useFilterParams";
 
 
-export default function MembersPagination() {
+type Props = {
+    totalCount: number
+}
+
+export default function MembersPagination({ totalCount }: Props) {
+
+    const { searchParams, commit } = useFilterParams();
+
+    const page = Number(searchParams.get('page')) || 1;
+    const pageSize = Number(searchParams.get('pageSize')) || 4;
+
+
 
     return (
-        <h2>member pagination</h2>
+        <PaginationComponent
+            page={page}
+            itemsPerPage={pageSize}
+            totalItems={totalCount}
+            setPage={(page) => commit({ page: String(page) })}
+            setPageSize={(size) => commit({
+                page: "1",
+                pageSize: String(size)
+            })}
+        />
     )
 }

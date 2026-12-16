@@ -1,122 +1,139 @@
+
 'use client';
 
-import { Button, Card, CardHeader, FieldError, Input, TextField, toast } from "@heroui/react";
+import { useState } from "react";
+import { Button, Card, CardHeader, toast } from "@heroui/react";
 import { GiPadlock } from "react-icons/gi";
-import { useForm } from 'react-hook-form';
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { registerSchema, RegisterSchema } from "@/lib/schemas/registerSchema";
+
+import {
+    registerSchema,
+    profileSchema,
+    RegisterSchema,
+    ProfileSchema,
+} from "@/lib/schemas/registerSchema";
+
+import UserForm from "./UserForm";
+import ProfileForm from "./ProfileForm";
 import { authClient } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
 
 
-
-
-
 export default function RegisterForm() {
 
+    const [activeStep, setActiveStep] = useState(0);
     const router = useRouter()
 
-    const {
-        register,
-        handleSubmit,
-        formState: { errors, isSubmitting },
-    } = useForm<RegisterSchema>({
+    const isLastStep = activeStep === 1;
+
+    // Step 1: User information
+    const userForm = useForm<RegisterSchema>({
         resolver: zodResolver(registerSchema),
+        mode: "onTouched",
     });
 
-    const onSubmit = async (data: RegisterSchema) => {
-        console.log('Registration data:', data);
+    // Step 2: Profile information
+    const profileForm = useForm<ProfileSchema>({
+        resolver: zodResolver(profileSchema),
+        mode: "onTouched",
+    });
 
-        try {
-            const result = await authClient.signUp.email({
-                email: data.email,
-                password: data.password,
-                name: data.name
-            });
+    const onNext = () => setActiveStep(1);
+    const onBack = () => setActiveStep(0);
 
-            console.log('Registration result:', result);
+    // Final submission
+    const onSubmit = async (profileData: ProfileSchema) => {
 
-            if (result.error) {
-                toast.danger(result.error.message);
-                return;
+        const userData = userForm.getValues();
+
+        const data = {
+            ...userData,
+            ...profileData,
+            profileComplete: true
+        };
+
+        await authClient.signUp.email(data, {
+            onSuccess: () => {
+                toast.success('Registration successful! Please check your email to verify your account')
+                router.push('/');
+
+            },
+            onError: (ctx) => {
+                toast.danger(ctx.error.message)
             }
+        })
 
-            router.push('/members');
-            router.refresh();
-
-        } catch (error) {
-            console.error('Registration failed:', error);
-            toast.danger('Something went wrong during registration');
-        }
     };
 
     return (
-        <Card className="w-md shadow-xl">
+        <Card className="w-full max-w-md shadow-xl">
+
             <CardHeader className="flex flex-col items-center justify-center">
                 <div className="flex flex-col gap-2 items-center">
+
                     <div className="flex flex-row items-center gap-3">
                         <GiPadlock size={30} />
-                        <h1 className="text-3xl font-semibold">Register</h1>
+                        <h1 className="text-3xl font-semibold">
+                            Register
+                        </h1>
                     </div>
-                    <p className="text-foreground/60">Try to register first you idiot!!</p>
+
+                    <p className="text-foreground/60">
+                        Complete your registration
+                    </p>
+
                 </div>
             </CardHeader>
 
-            <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4 px-6 py-4">
+            <form
+                onSubmit={
+                    isLastStep
+                        ? profileForm.handleSubmit(onSubmit)
+                        : userForm.handleSubmit(onNext)
+                }
+                className="flex flex-col gap-4 px-6 py-4"
+            >
 
-                <TextField
-                    aria-label="name"
-                    isInvalid={!!errors.name}
-                >
-                    <Input
-                        type="text"
-                        placeholder="Enter Your name"
-                        {...register('name')}
+                {activeStep === 0 ? (
+                    <UserForm control={userForm.control} />
+                ) : (
+                    <ProfileForm
+                        control={profileForm.control}
+                        setValue={profileForm.setValue}
                     />
+                )}
 
-                    <FieldError>{errors.name?.message}</FieldError>
-                </TextField>
+                <div className="flex flex-row gap-2">
 
-                <TextField
-                    aria-label="email"
-                    isInvalid={!!errors.email}
-                >
-                    <Input
-                        type="email"
-                        placeholder="Enter Your Email"
-                        {...register('email')}
-                    />
+                    {activeStep > 0 && (
+                        <Button
+                            variant="secondary"
+                            onPress={onBack}
+                            type="button"
+                            className="flex-1"
+                        >
+                            Back
+                        </Button>
+                    )}
 
-                    <FieldError>{errors.email?.message}</FieldError>
-                </TextField>
+                    <Button
+                        isPending={
+                            isLastStep
+                                ? profileForm.formState.isSubmitting
+                                : userForm.formState.isSubmitting
+                        }
+                        type="submit"
+                        className="flex-1"
+                        variant="primary"
+                    >
+                        {isLastStep ? "Submit" : "Continue"}
+                    </Button>
 
-                <TextField
-                    aria-label="password"
-                    isInvalid={!!errors.password}
-                >
-                    <Input
-                        type="password"
-                        placeholder="Enter Your Password"
-                        {...register('password')}
-                    />
+                </div>
 
-                    <FieldError>{errors.password?.message}</FieldError>
-                </TextField>
-                <TextField
-                    aria-label="confirm Password"
-                    isInvalid={!!errors.confirmPassword}
-                >
-                    <Input
-                        type="password"
-                        placeholder="Enter Your confirmPassword"
-                        {...register('confirmPassword')}
-                    />
-
-                    <FieldError>{errors.confirmPassword?.message}</FieldError>
-                </TextField>
-
-                <Button isPending={isSubmitting} type="submit" className="w-full">Sign in</Button>
             </form>
-        </Card >
-    )
+
+        </Card>
+    );
 }

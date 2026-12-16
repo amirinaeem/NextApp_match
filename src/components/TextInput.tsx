@@ -1,6 +1,8 @@
-import { FieldError, Input, Label, TextArea, TextField } from "@heroui/react";
+import { Input, Label, TextField, FieldError, TextArea } from "@heroui/react";
 import { ComponentProps } from "react";
-import { FieldValues, useController, UseControllerProps } from "react-hook-form";
+import { FieldValues, useController, UseControllerProps } from "react-hook-form"
+
+
 
 type Props<T extends FieldValues> = {
     label?: string;
@@ -12,9 +14,11 @@ type Props<T extends FieldValues> = {
     min?: string;
 } & UseControllerProps<T>
 
-export default function TextInput<T extends FieldValues>(props: Props<T>) {
-    const { label, placeholder, multiline, rows = 4, max, min, type = 'text', ...controllerProps } = props;
+function TextInput<T extends FieldValues>(props: Props<T>) {
+
+    const { label, placeholder, multiline, rows, max, min, type = "text", ...controllerProps } = props;
     const { field, fieldState } = useController(controllerProps);
+
 
     return (
         <TextField
@@ -22,7 +26,9 @@ export default function TextInput<T extends FieldValues>(props: Props<T>) {
             isInvalid={!!fieldState.error}
             className='pb-3'
         >
+
             {label && <Label>{label}</Label>}
+
             {multiline ? (
                 <TextArea
                     rows={rows}
@@ -39,7 +45,12 @@ export default function TextInput<T extends FieldValues>(props: Props<T>) {
                 />
             )}
 
-            <FieldError>{fieldState.error?.message}</FieldError>
+            <FieldError>
+                {fieldState.error?.message}
+            </FieldError>
+
         </TextField>
     )
 }
+
+export default TextInput

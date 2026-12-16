@@ -1,38 +1,82 @@
 
 'use server'
-import { getCurrentUser, requireAuthUser } from "@/lib/auth"
-import { prisma } from "@/lib/prisma"
+import { requireAuthUser } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
 import { profileEditSchema, ProfileEditSchema } from "@/lib/schemas/profileEditSchema";
-import { Member } from "../../../generated/prisma/client";
-import { cache } from "react";
-import { ActionResult } from "@/lib/types";
+import { ActionResult, PaginatedResponse, UserFilters } from "@/lib/types";
 import { revalidatePath } from "next/cache";
-import { Photo } from "../../../generated/prisma/browser";
+import { Member, Photo } from "../../../generated/prisma/client";
+import { addYears } from "date-fns";
 import { User } from "better-auth";
 import { ProfileSchema } from "@/lib/schemas/registerSchema";
+import { cache } from "react";
 
 
 
-export async function getMembers() {
-    const currentUser = await getCurrentUser();
-    if (!currentUser) return null;
+
+export async function getMembers(params: UserFilters): Promise<PaginatedResponse<Member>> {
+    const currentUser = await requireAuthUser();
+
+    const ageRange = params.ageRange?.toString()?.split(',') || [18, 100];
+    const currentDate = new Date();
+    const minDob = addYears(currentDate, -ageRange[1] - 1);
+    const maxDob = addYears(currentDate, -ageRange[0]);
+    const orderBySelector = params?.orderBy || 'updated';
+    const selectedGender = params.gender?.toString()?.split(',') || ['male', 'female'];
+    const pageNumber = Number(params?.page) || 1;
+    const pageSize = Number(params?.pageSize) || 12;
+    const withPhoto = params.withPhoto === undefined ? true : String(params.withPhoto) === 'true'
+
+    const where = {
+        AND: [
+            { dateOfBirth: { gte: minDob, lte: maxDob } },
+            { gender: { in: selectedGender } },
+            ...(withPhoto === true ? [{ image: { not: null } }] : [])
+        ],
+        NOT: { userId: currentUser.id }
+    }
+
     try {
-        return prisma.member.findMany({
-            where: { NOT: { userId: currentUser.id } }
-        })
+        const [items, totalCount] = await Promise.all([
+            prisma.member.findMany({
+                where,
+                orderBy: { [orderBySelector]: 'desc' },
+                skip: (pageNumber - 1) * pageSize,
+                take: pageSize
+            }),
+            prisma.member.count({ where })
+        ]);
+
+        return { items, totalCount }
+
     } catch (error) {
-        console.log(error)
+        console.log(error);
+        return { items: [], totalCount: 0 }
     }
 }
-
 
 export const getMemberByUserId = cache((userId: string) => {
     try {
         return prisma.member.findUnique({ where: { userId } })
     } catch (error) {
-        console.log(error)
+        console.log(error);
     }
 });
+
+
+export async function updateLastActive() {
+    const user = await requireAuthUser();
+    if (!user.profileComplete) return null
+    try {
+        prisma.member.update({
+            where: { userId: user.id },
+            data: { updated: new Date() }
+        })
+
+    } catch (error) {
+        console.log(error)
+    }
+}
 
 
 export async function updateProfile(
@@ -159,7 +203,6 @@ export async function deleteImage(photo: Photo) {
 
 export async function createMemberProfile(user: User, data: ProfileSchema) {
     try {
-
         const [member] = await prisma.$transaction([
             prisma.member.create({
                 data: {
@@ -178,8 +221,7 @@ export async function createMemberProfile(user: User, data: ProfileSchema) {
             })
         ]);
 
-        return { status: 'success', data: member }
-
+        return { status: 'success', data: member };
     } catch (error) {
         console.log(error);
         return { status: 'error', error: 'Failed to create member profile' }

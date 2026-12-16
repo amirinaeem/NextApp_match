@@ -17,28 +17,23 @@ type Props = {
 export default function CompleteProfileForm({ user }: Props) {
 
     const router = useRouter();
-
     const { handleSubmit, control, setValue, formState: { isSubmitting, isValid } } = useForm<ProfileSchema>();
-
 
     const onSubmit = async (data: ProfileSchema) => {
         const result = await createMemberProfile(user, data);
         if (result.status === 'error') {
             toast.danger(result.error);
-            return;
-        };
+            return
+        }
 
-        toast.success("Profile Completed Successfully");
+        toast.success('Profile completed successfully')
         router.push('/members')
     }
 
     return (
-        <form onSubmit={handleSubmit(onSubmit)} >
-            {/* Profile fields go here*/}
-
+        <form onSubmit={handleSubmit(onSubmit)}>
             <ProfileForm control={control} setValue={setValue} />
-
-            <Button type="submit" variant="primary" isDisabled={isSubmitting || !isValid} >
+            <Button type="submit" variant="primary" isDisabled={isSubmitting || !isValid}>
                 {isSubmitting ? 'Saving...' : 'Complete profile'}
             </Button>
         </form>

@@ -3,6 +3,7 @@ import { usePresenceStore } from "./usePresenceStore"
 import { getPusherClient } from "../pusher-client";
 import { PresenceChannel } from "pusher-js";
 import { Members } from 'pusher-js'
+import { updateLastActive } from "@/server/actions/members";
 
 
 type PresenceMember = { id: string, info: unknown }
@@ -29,7 +30,8 @@ export const usePresence = (userId: string | null) => {
         const channel = getPusherClient().subscribe('presence-nm') as PresenceChannel;
 
         channel.bind('pusher:subscription_succeeded', (members: Members) => {
-            handleSetMembers(Object.keys(members.members))
+            handleSetMembers(Object.keys(members.members));
+            updateLastActive()
         });
 
         channel.bind('pusher:member_added', (member: PresenceMember) => {

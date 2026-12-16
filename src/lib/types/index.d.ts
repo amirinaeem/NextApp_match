@@ -9,7 +9,7 @@ type UserFilters = {
     orderBy: string;
     gender: string[];
     withPhoto: boolean;
-} & PagingParams;
+} & PagingParams
 
 type PagingParams = {
     page?: number;

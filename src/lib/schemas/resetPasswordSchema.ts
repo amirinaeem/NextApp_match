@@ -3,6 +3,8 @@ import z from "zod";
 const requiredString = (fieldName: string, min = 1) =>
     z.string({ error: `${fieldName} is required` }).min(min, { error: `${fieldName} is required` })
 
+
+
 export const forgotPasswordSchema = z.object({
     email: z.email({ error: 'Invalid email' })
 });

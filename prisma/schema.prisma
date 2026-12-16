@@ -84,7 +84,7 @@ model Member {
   name        String
   gender      String
   dateOfBirth DateTime
-  description String
+  description String?
   city        String
   country     String
   image       String?

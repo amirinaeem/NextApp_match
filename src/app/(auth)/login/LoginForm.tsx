@@ -1,12 +1,14 @@
 'use client';
 
-import { Button, Card, CardHeader, FieldError, Input, TextField, toast } from "@heroui/react";
+import { Button, Card, CardHeader, FieldError, Input, Separator, TextField, toast } from "@heroui/react";
 import { GiPadlock } from "react-icons/gi";
 import { useForm } from 'react-hook-form';
 import { LoginSchema, loginSchema } from "@/lib/schemas/loginSchema";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import Link from "next/link";
+import SocialLogin from "./SocialLogin";
 
 
 
@@ -34,7 +36,12 @@ export default function LoginForm() {
                 router.refresh()
             },
             onError: (ctx) => {
-                toast.danger(ctx.error.message)
+                if (ctx.error.status === 403) {
+                    console.log(ctx.error);
+                    toast.danger("You need to verify your email. Please check your email Inbox")
+                } else {
+                    toast.danger(ctx.error.message)
+                }
             }
         })
     }
@@ -80,6 +87,11 @@ export default function LoginForm() {
                 </TextField>
 
                 <Button isPending={isSubmitting} type="submit" className="w-full">Sign in</Button>
+                <Link href='/forgot-password' className="text-sm text-accent text-center hover:underline">
+                    Forgot Password
+                </Link>
+                <Separator />
+                <SocialLogin />
             </form>
         </Card>
     )
