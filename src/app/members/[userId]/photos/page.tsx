@@ -19,6 +19,13 @@ export default async function PhotosPage(props: PageProps<"/members/[userId]/pho
         <div key={photo.id} className="relative">
           <MemberImage photo={photo} />
 
+          {isOwner && photo.status !== 'approved' && (
+            <Chip variant="primary" color={photo.status === 'rejected' ? 'danger' : 'warning'}
+              className="absolute bottom-2 left-2 z-50">
+              {photo.status === 'rejected' ? 'Rejected' : 'Pending'}
+            </Chip>
+          )}
+
           {isOwner && (
             <>
               <PhotoButtons photo={photo} user={currentUser} />

@@ -1,46 +1,28 @@
-'use client';
+import { requireAdminUser } from "@/lib/auth"
+import { getPendingPhotos } from "@/server/actions/admin";
+import ModerationCard from "./ModerationCard";
 
-import { Button, toast } from "@heroui/react";
-import ProfileForm from "../register/ProfileForm";
-import { useForm } from "react-hook-form";
-import { ProfileSchema } from "@/lib/schemas/registerSchema";
-import { User } from "better-auth";
-import { createMemberProfile } from "@/server/actions/members";
-import { useRouter } from "next/navigation";
-
-
-type Props = {
-    user: User
-}
-
-
-export default function CompleteProfileForm({ user }: Props) {
-
-    const router = useRouter();
-
-    const { handleSubmit, control, setValue, formState: { isSubmitting, isValid } } = useForm<ProfileSchema>();
-
-
-    const onSubmit = async (data: ProfileSchema) => {
-        const result = await createMemberProfile(user, data);
-        if (result.status === 'error') {
-            toast.danger(result.error);
-            return;
-        };
-
-        toast.success("Profile Completed Successfully");
-        router.push('/members')
-    }
+export default async function page() {
+    await requireAdminUser();
+    const photos = await getPendingPhotos();
 
     return (
-        <form onSubmit={handleSubmit(onSubmit)} >
-            {/* Profile fields go here*/}
-
-            <ProfileForm control={control} setValue={setValue} />
-
-            <Button type="submit" variant="primary" isDisabled={isSubmitting || !isValid} >
-                {isSubmitting ? 'Saving...' : 'Complete profile'}
-            </Button>
-        </form>
+        <div className="container mx-auto mt-16">
+            <h2 className="text-2xl font-bold mb-6">
+                Photo Moderation
+                <span className="ml-2 text-lg text-muted font-normal">
+                    ({photos.length} pending)
+                </span>
+            </h2>
+            {photos.length === 0 ? (
+                <p className="text-muted">No photos awaiting moderation</p>
+            ) : (
+                <div className="grid grid-cols-6 gap-4">
+                    {photos.map(photo => (
+                        <ModerationCard key={photo.id} photo={photo} />
+                    ))}
+                </div>
+            )}
+        </div>
     )
 }

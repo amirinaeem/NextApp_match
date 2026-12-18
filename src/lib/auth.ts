@@ -6,7 +6,7 @@ import { prisma } from "./prisma";
 import { headers } from "next/headers";
 import { nextCookies } from "better-auth/next-js";
 import { getEmailHtml, sendEmail } from "./mail";
-
+import { admin } from "better-auth/plugins"
 
 
 export const auth = betterAuth({
@@ -103,7 +103,7 @@ export const auth = betterAuth({
             }
         }
     },
-    plugins: [nextCookies()]
+    plugins: [admin(), nextCookies()]
 });
 
 
@@ -121,6 +121,17 @@ export async function requireAuthUser() {
     });
 
     if (!session) throw new Error("Unauthorized User")
+
+    return session.user
+}
+
+export async function requireAdminUser() {
+    const session = await auth.api.getSession({
+        headers: await headers()
+    });
+
+    if (!session) throw new Error("Unauthorized User")
+    if (session.user.role !== 'admin') throw new Error('Forbidden')
 
     return session.user
 }
