@@ -18,7 +18,7 @@ export default function ProfileForm({ member }: Props) {
     resolver: zodResolver(profileEditSchema),
     defaultValues: {
       name: member.name,
-      description: member.description,
+      description: member.description ?? '',
       city: member.city,
       country: member.country
     }
@@ -53,7 +53,7 @@ export default function ProfileForm({ member }: Props) {
         />
         <FieldError>{errors.name?.message}</FieldError>
       </TextField>
-      <TextField defaultValue={member.description} aria-label="description" isInvalid={!!errors.description}>
+      <TextField aria-label="description" isInvalid={!!errors.description}>
         <Label>Description</Label>
         <TextArea
           rows={4}
@@ -63,7 +63,7 @@ export default function ProfileForm({ member }: Props) {
         <FieldError>{errors.description?.message}</FieldError>
       </TextField>
       <div className="flex items-center justify-between gap-3 w-full">
-        <TextField className='w-full' defaultValue={member.city} aria-label="city" isInvalid={!!errors.city}>
+        <TextField className='w-full' aria-label="city" isInvalid={!!errors.city}>
           <Label>City</Label>
           <Input
             placeholder="Enter your city"
@@ -71,7 +71,7 @@ export default function ProfileForm({ member }: Props) {
           />
           <FieldError>{errors.city?.message}</FieldError>
         </TextField>
-        <TextField className='w-full' defaultValue={member.country} aria-label="country" isInvalid={!!errors.country}>
+        <TextField className='w-full' aria-label="country" isInvalid={!!errors.country}>
           <Label>Country</Label>
           <Input
             placeholder="Enter your country"

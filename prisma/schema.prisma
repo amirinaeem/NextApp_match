@@ -98,6 +98,10 @@ model Member {
   likes             Like[]
   senderMessages    Message[] @relation("sender")
   recipientMessages Message[] @relation("recipient")
+
+  @@index([gender, dateOfBirth])
+  @@index([updated])
+  @@index([created])
 }
 
 model Photo {
@@ -108,6 +112,8 @@ model Photo {
   status   String  @default("pending")
 
   member Member @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@index([memberId])
 }
 
 model Like {
@@ -120,6 +126,7 @@ model Like {
   member       Member? @relation(fields: [memberId], references: [id])
 
   @@id([sourceUserId, targetUserId])
+  @@index([targetUserId])
 }
 
 model Message {
@@ -134,4 +141,8 @@ model Message {
 
   sender    Member? @relation("sender", fields: [senderId], references: [userId], onDelete: SetNull)
   recipient Member? @relation("recipient", fields: [recipientId], references: [userId], onDelete: SetNull)
+
+  @@index([senderId, created])
+  @@index([recipientId, created])
+  @@index([recipientId, dateRead])
 }

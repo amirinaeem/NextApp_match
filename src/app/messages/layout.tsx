@@ -13,7 +13,9 @@ export default function Layout(props: LayoutProps<"/messages">) {
             <div className="col-span-3">
                 <Card className="w-full mt-6 items-center h-[80vh]">
                     <Card.Content>
-                        <MessageNav />
+                        <Suspense>
+                            <MessageNav />
+                        </Suspense>
                     </Card.Content>
                     <Card.Footer className="w-full">
                         <Link href='/members' className={buttonVariants({
